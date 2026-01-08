@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário de Lançamentos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --hover-bg: #e0f2fe; /* Azul claro suave */
+            --today-border: #3b82f6;
+            --dot-color: #10b981; /* Verde esmeralda */
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .calendar-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 900px;
+            padding: 24px;
+            height: fit-content;
+        }
+
+        /* Header Navigation */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding: 0 8px;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-main);
+            text-transform: capitalize;
+        }
+
+        .nav-btn {
+            text-decoration: none;
+            color: var(--text-muted);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 20px;
+            transition: all 0.2s;
+            background: transparent;
+        }
+
+        .nav-btn:hover {
+            background-color: #f3f4f6;
+            color: var(--primary);
+        }
+
+        /* Calendar Grid */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 6px; /* Espaço entre células */
+            table-layout: fixed;
+        }
+
+        th {
+            padding: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 0;
+            vertical-align: top;
+            height: 100px; /* Altura fixa para visual limpo */
+        }
+
+        .day-link {
+            display: block;
+            height: 100%;
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-decoration: none;
+            color: var(--text-main);
+            position: relative;
+            background: #fff;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        /* Hover Effect: Fundo Azul Claro */
+        .day-link:hover {
+            background-color: var(--hover-bg);
+            border-color: #bfdbfe;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Day Number */
+        .day-number {
+            position: absolute;
+            top: 10px;
+            left: 14px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Bolinha Verde (Indicador de Lançamento) */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--dot-color);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Hoje: Borda Destacada */
+        .is-today {
+            border: 2px solid var(--today-border) !important;
+            background-color: #f8fafc;
+        }
+
+        .is-today .day-number {
+            color: var(--primary);
+        }
+
+        /* Outro mês */
+        .other-month {
+            background: transparent;
+            pointer-events: none;
+        }
+
+        /* Footer / Back link */
+        .footer-nav {
+            margin-top: 24px;
+            text-align: center;
+        }
+        
+        .btn-dashboard {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 20px;
+            background-color: #fff;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-dashboard:hover {
+            background-color: #f9fafb;
+            color: var(--text-main);
+            border-color: #d1d5db;
+        }
+        
+        /* Mobile adjustment */
+        @media (max-width: 600px) {
+            td { height: 70px; }
+            .day-number { font-size: 14px; top: 6px; left: 8px; }
+            .status-dot { width: 6px; height: 6px; bottom: 8px; right: 8px; }
+            th { font-size: 11px; padding: 8px 2px; }
+            .header h2 { font-size: 20px; }
+            table { border-spacing: 2px; }
+            body { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calendar-container">
+        <div class="header">
+            <a href="{{ url_for('calendario', month=month-1, year=year) }}" class="nav-btn">‹</a>
+            <h2>{{ month_name }} {{ year }}</h2>
+            <a href="{{ url_for('calendario', month=month+1, year=year) }}" class="nav-btn">›</a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Seg</th>
+                    <th>Ter</th>
+                    <th>Qua</th>
+                    <th>Qui</th>
+                    <th>Sex</th>
+                    <th>Sáb</th>
+                    <th>Dom</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for week in cal_matrix %}
+                <tr>
+                    {% for day in week %}
+                        {% if day == 0 %}
+                            <td class="other-month"></td>
+                        {% else %}
+                            <td>
+                                <!-- Formata dia para YYYY-MM-DD -->
+                                {% set date_str = '%04d-%02d-%02d' % (year, month, day) %}
+                                
+                                <!-- Verifica se é hoje -->
+                                {% set is_today = (year == today.year and month == today.month and day == today.day) %}
+                                
+                                <a href="{{ url_for('lancamento', data=date_str) }}" 
+                                   class="day-link {{ 'is-today' if is_today else '' }}">
+                                    
+                                    <span class="day-number">{{ day }}</span>
+                                    
+                                    {% if day in dias_preenchidos %}
+                                        <div class="status-dot" title="Possui lançamentos"></div>
+                                    {% endif %}
+                                </a>
+                            </td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="footer-nav">
+            <a href="{{ url_for('dashboard') }}" class="btn-dashboard">
+                ← Voltar ao Dashboard
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>

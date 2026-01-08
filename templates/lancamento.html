@@ -1,0 +1,306 @@
+<!DOCTYPE html> 
+<html lang="pt-BR"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lançamento Diário</title> 
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 20px; background-color: #f5f7fb; color: #333; }
+        
+        /* Cabeçalho e Navegação */
+        h2 { color: #1f2937; text-align: center; margin-bottom: 30px; font-weight: 700; }
+        .nav-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+        .btn-back { text-decoration:none; color: #4b5563; font-weight: 500; display: flex; align-items: center; gap: 5px; }
+        .btn-calendar { text-decoration:none; background:#ffffff; border: 1px solid #d1d5db; color: #374151; padding:8px 12px; border-radius:6px; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+        /* Blocos (Fieldsets) */
+        fieldset {
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        legend {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Formulários */
+        .form-group { margin-bottom: 16px; }
+        .row { display: flex; gap: 20px; }
+        .col { flex: 1; }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        input[type="number"], input[type="date"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+            transition: all 0.2s;
+            background-color: #fff;
+        }
+
+        input[type="number"]:focus, input[type="date"]:focus, select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            outline: none;
+        }
+
+        .readonly {
+            background-color: #f9fafb;
+            color: #6b7280;
+            cursor: not-allowed;
+            border-color: #e5e7eb;
+            font-weight: 600;
+        }
+
+        /* Totais Destacados */
+        .fieldset-totais {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+        }
+        .fieldset-totais legend {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .fieldset-totais input {
+            background-color: #ffffff;
+            border-color: #bfdbfe;
+            color: #1e40af;
+        }
+
+        /* Botão de Ação */
+        button[type="submit"] {
+            width: 100%;
+            padding: 14px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        button[type="submit"]:hover {
+            background-color: #1d4ed8;
+        }
+
+        small { color: #6b7280; }
+        
+        /* Responsividade */
+        @media (max-width: 600px) {
+            .row { flex-direction: column; gap: 0; }
+        }
+    </style>
+</head> 
+<body>
+    <div class="container">
+        <!-- Navegação Topo -->
+        <div class="nav-header">
+            <a href="{{ url_for('dashboard') }}" class="btn-back">&larr; Ir para Dashboard</a>
+            <a href="{{ url_for('calendario') }}" class="btn-calendar">📅 Ver Calendário</a>
+        </div>
+
+        <h2>Lançamento Diário - Call Center</h2> 
+
+<form method="POST" action="{{ url_for('lancamento') }}"> 
+
+    <div class="form-group">
+        <label>Data do Lançamento</label>
+        <input type="date" name="data" value="{{ data }}" required onchange="this.form.method='get'; this.form.submit()"> 
+        <small style="margin-top: 5px; display: block;">Selecione a data para carregar ou criar novo registro.</small>
+    </div>
+    
+    <!-- CONSULTAS -->
+    <fieldset>
+        <legend>Consultas</legend>
+        <div class="row">
+            <div class="col form-group">
+                <label>Ligações Atendidas</label> 
+                <input type="number" id="atendidas_consultas" name="atendidas_consultas" min="0" 
+                       value="{{ registro.atendidas_consultas if registro else 0 }}" oninput="calcularTotais()"> 
+            </div>
+            <div class="col form-group">
+                <label>Ligações Desistentes</label> 
+                <input type="number" id="desistentes_consultas" name="desistentes_consultas" min="0" 
+                       value="{{ registro.desistentes_consultas if registro else 0 }}" oninput="calcularTotais()"> 
+            </div>
+        </div>
+    </fieldset>
+
+    <!-- EXAMES -->
+    <fieldset>
+        <legend>Exames</legend>
+        <div class="row">
+            <div class="col form-group">
+                <label>Ligações Atendidas</label> 
+                <input type="number" id="atendidas_exames" name="atendidas_exames" min="0" 
+                       value="{{ registro.atendidas_exames if registro else 0 }}" oninput="calcularTotais()"> 
+            </div>
+            <div class="col form-group">
+                <label>Ligações Desistentes</label> 
+                <input type="number" id="desistentes_exames" name="desistentes_exames" min="0" 
+                       value="{{ registro.desistentes_exames if registro else 0 }}" oninput="calcularTotais()"> 
+            </div>
+        </div>
+    </fieldset>
+
+    <!-- TOTAIS -->
+    <fieldset class="fieldset-totais">
+        <legend>Totais Consolidados</legend>
+        
+        <div class="form-group">
+            <label>Total Ligações Atendidas (Consultas + Exames)</label> 
+            <input type="number" id="total_atendidas" class="readonly" readonly 
+                   value="{{ registro.total_atendidas if registro else 0 }}"> 
+        </div>
+
+        <div class="form-group">
+            <label>Total de Desistentes (automático)</label> 
+            <input type="number" id="total_desistentes" class="readonly" readonly 
+                   value="{{ registro.total_desistencias if registro else 0 }}"> 
+        </div>
+
+        <div class="form-group">
+            <label>Total Ligações Recebidas (Consultas + Exames + Desistentes)</label> 
+            <input type="number" id="total_recebidas" class="readonly" readonly 
+                   value="{{ registro.total_recebidas if registro else 0 }}" style="font-weight: 700; font-size: 18px; color: #1e40af;"> 
+        </div>
+    </fieldset>
+
+    <!-- OUTROS INDICADORES (TELEFONIA GERAL) --> 
+    <fieldset>
+        <legend>Outros Indicadores de Telefonia</legend>
+        
+        <div class="row">
+            <div class="col form-group">
+                <label>Importadas p/ Retorno</label> 
+                <input type="number" id="importadas_retorno" name="importadas_retorno" min="0" oninput="calcularTotais()"
+                       value="{{ registro.importadas_retorno if registro else 0 }}"> 
+            </div>
+            <div class="col form-group">
+                <label>Contato Automático (Desistentes - Importadas)</label> 
+                <input type="number" id="contato_automatico" name="contato_automatico" min="0" class="readonly" readonly
+                       value="{{ registro.contato_automatico if registro else 0 }}"> 
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col form-group">
+                <label>Retornadas</label> 
+                <input type="number" id="retornadas" name="retornadas" min="0" oninput="calcularTotais()"
+                       value="{{ registro.retornadas if registro else 0 }}"> 
+            </div>
+            <div class="col form-group">
+                <label>Sem Retorno (Importadas - Retornadas)</label> 
+                <input type="number" id="sem_retorno" name="sem_retorno" min="0" class="readonly" readonly
+                       value="{{ registro.sem_retorno if registro else 0 }}"> 
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col form-group">
+                <label>Retornadas com Contato Prévio</label> 
+                <input type="number" id="retornadas_com_contato_previo" name="retornadas_com_contato_previo" min="0" oninput="calcularTotais()"
+                       value="{{ registro.retornadas_com_contato_previo if registro else 0 }}"> 
+            </div>
+            <div class="col form-group">
+                <label>Retorno sem Êxito</label> 
+                <input type="number" id="retorno_sem_exito" name="retorno_sem_exito" min="0" oninput="calcularTotais()"
+                       value="{{ registro.retorno_sem_exito if registro else 0 }}"> 
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col form-group">
+                <label>Perdidas (Sem Retorno + Sem Êxito)</label> 
+                <input type="number" id="perdidas" name="perdidas" min="0" class="readonly" readonly
+                       value="{{ registro.perdidas if registro else 0 }}" style="color: #dc2626; font-weight: bold;"> 
+            </div>
+            <div class="col form-group">
+                <label>Recuperadas</label> 
+                <input type="number" id="recuperadas" name="recuperadas" min="0" class="readonly" readonly
+                       value="{{ registro.recuperadas if registro else 0 }}" style="color: #16a34a; font-weight: bold;"> 
+            </div>
+        </div>
+    </fieldset>
+
+    <!-- AÇÃO --> 
+    <button type="submit"> 
+        {% if modo == 'edicao' %} 
+            Atualizar Lançamento
+        {% else %} 
+            Salvar Lançamento
+        {% endif %} 
+    </button> 
+
+</form> 
+
+<script>
+    function calcularTotais() {
+        // --- 1. TOTAIS BÁSICOS ---
+        // Desistentes
+        const des_consultas = parseInt(document.getElementById('desistentes_consultas').value) || 0;
+        const des_exames = parseInt(document.getElementById('desistentes_exames').value) || 0;
+        const total_desistentes = des_consultas + des_exames;
+        document.getElementById('total_desistentes').value = total_desistentes;
+
+        // Atendidas
+        const at_consultas = parseInt(document.getElementById('atendidas_consultas').value) || 0;
+        const at_exames = parseInt(document.getElementById('atendidas_exames').value) || 0;
+        const total_atendidas = at_consultas + at_exames;
+        document.getElementById('total_atendidas').value = total_atendidas;
+
+        // Recebidas = Atendidas + Desistentes
+        document.getElementById('total_recebidas').value = total_atendidas + total_desistentes;
+
+        // --- 2. CÁLCULOS OPERACIONAIS ---
+        const importadas = parseInt(document.getElementById('importadas_retorno').value) || 0;
+        const retornadas = parseInt(document.getElementById('retornadas').value) || 0;
+        const ret_contato_previo = parseInt(document.getElementById('retornadas_com_contato_previo').value) || 0;
+        const ret_sem_exito = parseInt(document.getElementById('retorno_sem_exito').value) || 0;
+
+        // CONTATO AUTOMATICO (Total Desistentes - Importadas)
+        const contato_auto = total_desistentes - importadas;
+        document.getElementById('contato_automatico').value = Math.max(0, contato_auto);
+
+        // SEM RETORNO (Importadas - Retornadas)
+        const sem_retorno = importadas - retornadas;
+        // Garantir não negativo
+        const sem_retorno_clamped = Math.max(0, sem_retorno);
+        document.getElementById('sem_retorno').value = sem_retorno_clamped;
+
+        // PERDIDAS (Sem Retorno + Retorno Sem Êxito)
+        const perdidas = sem_retorno_clamped + ret_sem_exito;
+        document.getElementById('perdidas').value = Math.max(0, perdidas);
+
+        // RECUPERADAS (Retornadas - Retornadas c/ Contato Prévio - Retorno Sem Êxito)
+        const recuperadas = retornadas - ret_contato_previo - ret_sem_exito;
+        document.getElementById('recuperadas').value = Math.max(0, recuperadas);
+    }
+</script>
+
+</body> 
+</html>

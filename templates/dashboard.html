@@ -1,0 +1,391 @@
+<!DOCTYPE html> 
+<html lang="pt-BR"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <title>Dashboard</title> 
+    <style> 
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f5f7fb; color: #1f2937; } 
+        
+        /* Layout Grid Principal */
+        .dashboard-layout { 
+            display: grid; 
+            grid-template-columns: 1fr 260px; /* conteúdo | filtros */ 
+            gap: 24px; 
+            align-items: start; 
+        } 
+
+        .dashboard-filters { 
+            border: 1px solid #e5e7eb; 
+            border-radius: 8px; 
+            padding: 20px; 
+            background: #ffffff; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        } 
+
+        .dashboard-filters form { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+        }
+
+        .dashboard-filters label {
+            font-weight: 600;
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .dashboard-filters select, .dashboard-filters button {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            width: 100%;
+            box-sizing: border-box;
+            background-color: #f9fafb;
+        }
+
+        .dashboard-filters button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+        
+        .dashboard-filters button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* Elementos Internos */
+        .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; } 
+        
+        .card { 
+            background: #ffffff; 
+            border: 1px solid #e5e7eb; 
+            padding: 24px; 
+            border-radius: 8px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border-left: 4px solid transparent; 
+        } 
+        
+        /* Cores Semânticas das Bordas */
+        .card-recebidas { border-left-color: #2563eb; }
+        .card-atendidas { border-left-color: #16a34a; }
+        .card-desistentes { border-left-color: #dc2626; }
+        .card-retornadas { border-left-color: #7c3aed; }
+        .card-perdidas { border-left-color: #dc2626; }
+
+        .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; } 
+        .card .value { font-size: 36px; font-weight: 700; color: #111827; line-height: 1.2; } 
+        .card .variation { font-size: 13px; margin-top: 8px; font-weight: 500; display: flex; align-items: center; gap: 4px; } 
+        
+        .content { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; } 
+        .box { 
+            border: 1px solid #e5e7eb; 
+            padding: 24px; 
+            border-radius: 8px; 
+            background: #ffffff; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        } 
+        .box h3 {
+            margin-top: 0;
+            color: #111827;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        table { width: 100%; border-collapse: collapse; } 
+        th, td { padding: 12px; border-bottom: 1px solid #f3f4f6; text-align: left; } 
+        th { font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em; } 
+        td { color: #374151; font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+    </style> 
+</head> 
+<body> 
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h1>Dashboard</h1>
+    <div>
+        <a href="{{ url_for('relatorio_pdf', ano=ano, mes=mes) }}" target="_blank" style="text-decoration:none; background:#007bff; color:white; padding:8px 15px; border-radius:5px; margin-right: 10px;">📄 Exportar PDF</a>
+        <a href="{{ url_for('lancamento') }}" style="text-decoration:none; background:#eee; padding:8px 15px; border-radius:5px;">✍️ Ir para Lançamento</a>
+    </div>
+</div>
+
+<div class="dashboard-layout">
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="dashboard-main">
+        
+        <!-- CARDS --> 
+        <div class="cards"> 
+            <div class="card card-recebidas"> 
+                <h3>Recebidas</h3> 
+                <div class="value">{{ dashboard.recebidas }}</div> 
+                <div class="variation" style="color: {{ '#16a34a' if dashboard.variacao_recebidas >= 0 else '#dc2626' }}">
+                    {{ '▲' if dashboard.variacao_recebidas >= 0 else '▼' }} {{ dashboard.variacao_recebidas }}%
+                </div> 
+            </div> 
+
+            <div class="card card-atendidas"> 
+                <h3>Atendidas</h3> 
+                <div class="value">{{ dashboard.atendidas }}</div> 
+                <div class="variation" style="color: {{ '#16a34a' if dashboard.variacao_atendidas >= 0 else '#dc2626' }}">
+                    {{ '▲' if dashboard.variacao_atendidas >= 0 else '▼' }} {{ dashboard.variacao_atendidas }}%
+                </div> 
+            </div> 
+
+            <div class="card card-desistentes">
+                <h3>Desistentes</h3>
+                <div class="value">{{ dashboard.desistentes }}</div>
+                <div class="variation" style="color: {{ '#16a34a' if dashboard.variacao_desistentes <= 0 else '#dc2626' }}">
+                    {{ '▼' if dashboard.variacao_desistentes <= 0 else '▲' }} {{ dashboard.variacao_desistentes }}%
+                </div>
+            </div>
+
+            <div class="card card-retornadas"> 
+                <h3>Retornadas</h3> 
+                <div class="value">{{ dashboard.retornadas }}</div> 
+                <div class="variation" style="color: {{ '#16a34a' if dashboard.variacao_retornadas >= 0 else '#dc2626' }}">
+                    {{ '▲' if dashboard.variacao_retornadas >= 0 else '▼' }} {{ dashboard.variacao_retornadas }}%
+                </div> 
+            </div> 
+
+            <div class="card card-perdidas"> 
+                <h3>Perdidas</h3> 
+                <div class="value">{{ dashboard.perdidas }}</div> 
+                <div class="variation" style="color: {{ '#16a34a' if dashboard.variacao_perdidas <= 0 else '#dc2626' }}">
+                    {{ '▼' if dashboard.variacao_perdidas <= 0 else '▲' }} {{ dashboard.variacao_perdidas }}%
+                </div> 
+            </div> 
+        </div> 
+
+        <!-- CONTEÚDO CENTRAL (Gráfico + Tabela) --> 
+        
+        <!-- 1. GRÁFICO DE BARRAS (Atendidas x Desistentes) -->
+        <div class="box" style="margin-bottom: 24px;">
+            <h3>Comparativo: Atendidas vs Desistentes</h3>
+            <div style="height: 300px; position: relative;">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 2. GRÁFICO DE LINHAS (Evolução) --> 
+        <div class="box" style="margin-bottom: 24px;"> 
+            <h3>Evolução de Recebidas ({{ ano }})</h3> 
+            <div style="height: 300px; position: relative;"> 
+                <canvas id="lineChart"></canvas>
+            </div> 
+        </div> 
+
+        <!-- 3. LINHA INFERIOR (Pizza + Tabela) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            
+            <!-- GRÁFICO DE PIZZA -->
+            <div class="box">
+                <h3>Distribuição do Status</h3>
+                <div style="height: 300px; position: relative;">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- TABELA OPERACIONAL --> 
+            <div class="box"> 
+                <h3>Comparativo {{ 'Diário (vs Ontem)' if dia > 0 else 'Mensal (vs Mês Anterior)' }}</h3> 
+                <table> 
+                    <thead> 
+                        <tr> 
+                            <th>Indicador</th> 
+                            <th>Atual</th> 
+                            <th>{{ 'Ontem' if dia > 0 else 'Mês Anterior' }}</th> 
+                            <th>Variação</th> 
+                        </tr> 
+                    </thead> 
+                    <tbody> 
+                        {% for item in dashboard.comparativo %} 
+                        <tr> 
+                            <td>{{ item.label }}</td> 
+                            <td>{{ item.atual }}</td> 
+                            <td>{{ item.anterior }}</td> 
+                            <td style="color: {{ '#16a34a' if item.delta >= 0 else '#dc2626' }}">
+                                {{ '+' if item.delta > 0 else '' }}{{ item.delta }}
+                            </td> 
+                        </tr> 
+                        {% endfor %} 
+                    </tbody> 
+                </table> 
+            </div> 
+
+        </div> 
+    </div>
+
+    <!-- COLUNA DE FILTROS --> 
+    <div class="dashboard-filters"> 
+        <h3>Filtros</h3> 
+
+        <form method="GET" action="{{ url_for('dashboard') }}"> 
+            <label>Ano</label> 
+            <select name="ano" onchange="this.form.submit()"> 
+                {% for y in anos_disponiveis %}
+                    <option value="{{ y }}" {% if y == ano %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select> 
+
+            <label>Mês</label> 
+            <select name="mes" onchange="this.form.submit()"> 
+                {% for m_num, m_nome in meses_disponiveis.items() %}
+                    <option value="{{ m_num }}" {% if m_num == mes %}selected{% endif %}>{{ m_nome }}</option>
+                {% endfor %}
+            </select> 
+
+            <label>Dia</label>
+            <select name="dia" onchange="this.form.submit()">
+                <option value="0">Todos</option>
+                {% for d in dias_disponiveis %}
+                    <option value="{{ d }}" {% if d == dia %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+            
+            <noscript>
+                <button type="submit">Aplicar</button> 
+            </noscript>
+        </form> 
+    </div> 
+
+</div>
+
+<!-- SCRIPTS (Chart.js) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+<script>
+    // 3. Gráfico de Linha (Evolução Anual)
+    const lineCtx = document.getElementById('lineChart');
+    if (lineCtx) {
+        new Chart(lineCtx, {
+            type: 'line',
+            data: {
+                labels: {{ grafico_evolucao.labels | safe }},
+                datasets: [{
+                    label: 'Recebidas',
+                    data: {{ grafico_evolucao.data | safe }},
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3 // Curva suave
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 },
+                        grid: { color: '#f3f4f6' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+    // 1. Gráfico de Barras (Atendidas x Desistentes)
+    const barCtx = document.getElementById('barChart');
+    if (barCtx) {
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Atendidas', 'Desistentes'],
+                datasets: [{
+                    label: 'Volume',
+                    data: [
+                        {{ grafico_barras.atendidas }},
+                        {{ grafico_barras.desistentes }}
+                    ],
+                    backgroundColor: ['#16a34a', '#dc2626'] // Verde e Vermelho
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        grid: { color: '#f3f4f6' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // 2. Gráfico de Pizza (Distribuição)
+    const pieCtx = document.getElementById('pieChart');
+    if (pieCtx) {
+        new Chart(pieCtx, {
+            type: 'pie',
+            plugins: [ChartDataLabels],
+            data: {
+                labels: {{ grafico_pizza.labels | safe }},
+                datasets: [{
+                    data: {{ grafico_pizza.data | safe }},
+                    backgroundColor: ['#16a34a', '#7c3aed', '#dc2626', '#ef4444'] // Cores sugestivas
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right' },
+                    datalabels: {
+                        color: '#ffffff',
+                        font: {
+                            weight: 'bold',
+                            size: 14
+                        },
+                        formatter: (value, ctx) => {
+                            let total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            if (total === 0) return '0%';
+                            let percentage = ((value / total) * 100).toFixed(1) + '%';
+                            return percentage;
+                        },
+                        display: (ctx) => {
+                            return ctx.dataset.data[ctx.dataIndex] > 0;
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                let value = context.raw;
+                                let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                let percentage = total > 0 ? ((value / total) * 100).toFixed(1) + '%' : '0%';
+                                return label + value + ' (' + percentage + ')';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+
+</body> 
+</html>
